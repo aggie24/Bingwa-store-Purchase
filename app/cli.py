@@ -28,6 +28,25 @@ def register(app):
         """Create all tables (safe to run repeatedly)."""
         db.create_all()
         click.echo("Database tables are ready.")
+        # First deploy on a host without a shell: create the admin from env vars once.
+        email = (os.environ.get("ADMIN_EMAIL") or "").strip().lower()
+        password = os.environ.get("ADMIN_PASSWORD") or ""
+        if email and not User.query.filter_by(role=User.ROLE_ADMIN).first():
+            if len(password) < 12:
+                click.echo("ADMIN_EMAIL is set but ADMIN_PASSWORD is shorter than 12 characters; no admin created.")
+            else:
+                user = User.query.filter_by(email=email).first() or User(full_name="Administrator", email=email)
+                user.role = User.ROLE_ADMIN
+                user.set_password(password)
+                db.session.add(user)
+                db.session.commit()
+                click.echo(f"Created admin {email}.")
+        if Plan.query.count() == 0 and os.environ.get("SEED_SAMPLE_PLANS", "").lower() in {"1", "true", "yes"}:
+            for i, (name, cat, mb, hours, price) in enumerate(SAMPLE_PLANS):
+                db.session.add(Plan(name=name, category=cat, data_mb=mb, validity_hours=hours,
+                                    price=Decimal(price), sort_order=i))
+            db.session.commit()
+            click.echo("Added sample plans.")
 
     @app.cli.command("seed-plans")
     @click.option("--force", is_flag=True, help="Add sample plans even if plans exist.")

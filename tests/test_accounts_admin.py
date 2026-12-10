@@ -178,3 +178,16 @@ def test_cli_admin_with_any_email_can_log_in(app, client):
     db.session.add(u); db.session.commit()
     r = login(client, "ops@shop.test", "ops-password-123")
     assert r.status_code == 302 and r.headers["Location"].endswith("/admin/")
+
+
+def test_init_db_bootstraps_admin_from_env(app, monkeypatch):
+    db.session.delete(User.query.filter_by(email="admin@example.com").one()); db.session.commit()
+    monkeypatch.setenv("ADMIN_EMAIL", "Boss@Shop.co.ke")
+    monkeypatch.setenv("ADMIN_PASSWORD", "long-enough-pass")
+    runner = app.test_cli_runner()
+    assert "Created admin" in runner.invoke(args=["init-db"]).output
+    assert User.query.filter_by(email="boss@shop.co.ke").one().is_admin
+    # second run does nothing and never resets the password
+    monkeypatch.setenv("ADMIN_PASSWORD", "another-password-x")
+    assert "Created admin" not in runner.invoke(args=["init-db"]).output
+    assert User.query.filter_by(email="boss@shop.co.ke").one().check_password("long-enough-pass")
