@@ -8,10 +8,20 @@ def _bool(name, default=False):
     return val.strip().lower() in {"1", "true", "yes", "on"}
 
 
+def _database_url(name, default):
+    url = os.environ.get(name) or default
+    # Railway / most hosts hand out mysql://...; SQLAlchemy needs the driver named.
+    if url.startswith("mysql://"):
+        url = "mysql+pymysql://" + url[len("mysql://"):]
+    if url.startswith("mysql+pymysql://") and "charset=" not in url:
+        url += ("&" if "?" in url else "?") + "charset=utf8mb4"
+    return url
+
+
 class Config:
     APP_ENV = os.environ.get("APP_ENV", "development")
     SECRET_KEY = os.environ.get("SECRET_KEY", "dev-insecure-secret")
-    SQLALCHEMY_DATABASE_URI = os.environ.get("DATABASE_URL", "sqlite:///bingwa_dev.sqlite")
+    SQLALCHEMY_DATABASE_URI = _database_url("DATABASE_URL", "sqlite:///bingwa_dev.sqlite")
     SQLALCHEMY_TRACK_MODIFICATIONS = False
     SQLALCHEMY_ENGINE_OPTIONS = {"pool_pre_ping": True, "pool_recycle": 280}
     STORE_NAME = os.environ.get("STORE_NAME", "Bingwa Data Store")
@@ -54,7 +64,7 @@ class TestConfig(Config):
     TESTING = True
     APP_ENV = "testing"
     SECRET_KEY = "test-secret"
-    SQLALCHEMY_DATABASE_URI = os.environ.get("TEST_DATABASE_URL", "sqlite:///:memory:")
+    SQLALCHEMY_DATABASE_URI = _database_url("TEST_DATABASE_URL", "sqlite:///:memory:")
     SQLALCHEMY_ENGINE_OPTIONS = {}
     WTF_CSRF_ENABLED = False
     RATELIMIT_ENABLED = False

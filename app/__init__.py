@@ -19,6 +19,8 @@ def create_app(config_object=None):
         if app.config["SECRET_KEY"] in ("", "dev-insecure-secret", "change-me-to-a-long-random-string"):
             raise RuntimeError("Set a strong SECRET_KEY before running in production.")
         app.config["ENABLE_PAYMENT_SIMULATOR"] = False
+        if app.config["SQLALCHEMY_DATABASE_URI"].startswith("sqlite"):
+            raise RuntimeError("Set DATABASE_URL to a MySQL database before running in production.")
     if int(os.environ.get("TRUSTED_PROXIES", "0")):
         n = int(os.environ["TRUSTED_PROXIES"])
         app.wsgi_app = ProxyFix(app.wsgi_app, x_for=n, x_proto=n, x_host=n)
@@ -45,6 +47,12 @@ def create_app(config_object=None):
     from . import cli, template_helpers
     cli.register(app)
     template_helpers.register(app)
+
+    @app.route("/healthz")
+    def healthz():
+        from sqlalchemy import text
+        db.session.execute(text("SELECT 1"))
+        return {"ok": True}
 
     @app.after_request
     def security_headers(resp):

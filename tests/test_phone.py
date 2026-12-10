@@ -28,3 +28,9 @@ def test_rejects_malformed(raw):
 
 def test_mask():
     assert mask_phone("254712345678") == "0712***678"
+
+
+def test_database_url_normalised(monkeypatch):
+    from app.config import _database_url
+    monkeypatch.setenv("X_DB", "mysql://u:p@h:3306/railway")
+    assert _database_url("X_DB", "") == "mysql+pymysql://u:p@h:3306/railway?charset=utf8mb4"
