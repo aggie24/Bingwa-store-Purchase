@@ -1,0 +1,21 @@
+{% extends "admin/_layout.html" %}
+{% from "_macros.html" import pager %}
+{% block title %}Orders{% endblock %}
+{% block admin %}
+<h1 class="h4 mb-3">Orders</h1>
+<form class="row g-2 mb-3" method="get">
+  <div class="col-sm-4"><label class="form-label small" for="q">Reference or phone</label>
+    <input class="form-control form-control-sm" id="q" name="q" value="{{ search }}"></div>
+  <div class="col-sm-3"><label class="form-label small" for="payment">Payment</label>
+    <select class="form-select form-select-sm" id="payment" name="payment"><option value="">Any</option>
+      {% for s in Order.PAYMENT_STATUSES %}<option value="{{ s }}" {% if pay == s %}selected{% endif %}>{{ pay_badge(s)[0] }}</option>{% endfor %}
+    </select></div>
+  <div class="col-sm-3"><label class="form-label small" for="fulfilment">Delivery</label>
+    <select class="form-select form-select-sm" id="fulfilment" name="fulfilment"><option value="">Any</option>
+      {% for s in Order.FULFILMENT_STATUSES %}<option value="{{ s }}" {% if ful == s %}selected{% endif %}>{{ ful_badge(s)[0] }}</option>{% endfor %}
+    </select></div>
+  <div class="col-sm-2 d-flex align-items-end"><button class="btn btn-sm btn-brand w-100">Filter orders</button></div>
+</form>
+<div class="border rounded bg-white p-3">{% include "admin/_orders_table.html" %}</div>
+<div class="mt-3">{{ pager(pagination, 'admin.orders', q=search, payment=pay, fulfilment=ful) }}</div>
+{% endblock %}

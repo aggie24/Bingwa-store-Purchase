@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% from "_macros.html" import badge, pager %}
+{% block title %}My orders{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h1 class="h4 mb-0">My orders</h1>
+  <a class="small" href="{{ url_for('account.change_password') }}">Change password</a>
+</div>
+{% if not pagination.items %}
+  <div class="text-center py-5 border rounded bg-white">
+    <h2 class="h6">No orders yet</h2>
+    <p class="text-muted">Orders you place while signed in appear here.</p>
+    <a class="btn btn-brand" href="{{ url_for('store.index') }}">Browse bundles</a>
+  </div>
+{% else %}
+<div class="table-responsive">
+<table class="table align-middle bg-white border">
+  <thead><tr><th>Reference</th><th>Bundle</th><th>Number</th><th class="text-end">Amount</th><th>Payment</th><th>Delivery</th><th>Date</th></tr></thead>
+  <tbody>
+  {% for o in pagination.items %}
+    <tr>
+      <td><a class="font-monospace" href="{{ url_for('store.order_status', reference=o.reference) }}">{{ o.reference }}</a></td>
+      <td>{{ o.plan_name }}</td>
+      <td>{{ o.recipient_phone|phone }}</td>
+      <td class="text-end">{{ o.amount|kes }}</td>
+      <td>{{ badge(pay_badge(o.payment_status)) }}</td>
+      <td>{{ badge(ful_badge(o.fulfilment_status)) }}</td>
+      <td class="text-nowrap">{{ o.created_at|eat }}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{{ pager(pagination, 'account.orders') }}
+{% endif %}
+{% endblock %}

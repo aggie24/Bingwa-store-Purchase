@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}Safaricom data bundles | {{ store_name }}{% endblock %}
+{% block content %}
+<section class="mb-4">
+  <h1 class="h3 mb-1">Buy Safaricom data bundles</h1>
+  <p class="text-muted mb-0">Pick a bundle, enter your Safaricom number and pay with M-PESA. No account needed.</p>
+</section>
+
+{% if not payments_enabled %}
+<div class="alert alert-warning">M-PESA checkout is not switched on yet. You can browse bundles, but orders cannot be paid right now.</div>
+{% endif %}
+
+{% if not grouped %}
+  <div class="text-center py-5 border rounded bg-white">
+    <h2 class="h5">No bundles on sale right now</h2>
+    <p class="text-muted mb-0">Check back shortly.</p>
+  </div>
+{% else %}
+<ul class="nav nav-pills mb-3 flex-nowrap overflow-auto" role="tablist">
+  {% for key, label, items in grouped %}
+  <li class="nav-item" role="presentation">
+    <button class="nav-link {% if loop.first %}active{% endif %} text-nowrap" data-bs-toggle="pill"
+            data-bs-target="#cat-{{ key }}" type="button" role="tab" aria-controls="cat-{{ key }}"
+            aria-selected="{{ 'true' if loop.first else 'false' }}">{{ label }}</button>
+  </li>
+  {% endfor %}
+</ul>
+<div class="tab-content">
+  {% for key, label, items in grouped %}
+  <div class="tab-pane fade {% if loop.first %}show active{% endif %}" id="cat-{{ key }}" role="tabpanel">
+    <div class="row g-3">
+      {% for plan in items %}
+      <div class="col-6 col-md-4 col-lg-3">
+        <div class="card plan-card h-100">
+          <div class="card-body d-flex flex-column">
+            <div class="plan-data">{{ plan.data_label }}</div>
+            <div class="text-muted small mb-2">Valid {{ plan.validity_label }}</div>
+            {% if plan.description %}<p class="small mb-2">{{ plan.description }}</p>{% endif %}
+            <div class="plan-price mt-auto mb-2">{{ plan.price|kes }}</div>
+            <a href="{{ url_for('store.checkout', plan_id=plan.id) }}" class="btn btn-brand w-100">Buy {{ plan.data_label }}</a>
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
+
+<section class="row g-3 mt-4 small">
+  <div class="col-md-4"><div class="step"><strong>1. Choose a bundle</strong><p class="text-muted mb-0">Prices include everything. What you see is what M-PESA charges.</p></div></div>
+  <div class="col-md-4"><div class="step"><strong>2. Pay with M-PESA</strong><p class="text-muted mb-0">A prompt appears on your phone. Enter your PIN to confirm.</p></div></div>
+  <div class="col-md-4"><div class="step"><strong>3. Get your data</strong><p class="text-muted mb-0">Keep your order reference to track delivery.</p></div></div>
+</section>
+{% endblock %}

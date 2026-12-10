@@ -1,0 +1,70 @@
+{% extends "admin/_layout.html" %}
+{% from "_macros.html" import badge, field %}
+{% block title %}Order {{ order.reference }}{% endblock %}
+{% block admin %}
+<a class="small" href="{{ url_for('admin.orders') }}">&larr; Orders</a>
+<h1 class="h4 font-monospace mt-2">{{ order.reference }}</h1>
+<div class="row g-3">
+  <div class="col-lg-6">
+    <div class="border rounded bg-white p-3 h-100">
+      <h2 class="h6">Order</h2>
+      <dl class="row small mb-0">
+        <dt class="col-5">Bundle</dt><dd class="col-7">{{ order.plan_name }} ({{ order.data_label }}, {{ order.validity_label }})</dd>
+        <dt class="col-5">Amount</dt><dd class="col-7">{{ order.amount|kes }}</dd>
+        <dt class="col-5">Send bundle to</dt><dd class="col-7 font-monospace">{{ order.recipient_phone|phone }}</dd>
+        <dt class="col-5">Paid from</dt><dd class="col-7 font-monospace">{{ order.payer_phone|phone }}</dd>
+        <dt class="col-5">Customer</dt><dd class="col-7">{{ order.user.email if order.user else 'Guest' }}</dd>
+        <dt class="col-5">Placed</dt><dd class="col-7">{{ order.created_at|eat }}</dd>
+        <dt class="col-5">Paid</dt><dd class="col-7">{{ order.paid_at|eat if order.paid_at else '—' }}</dd>
+        <dt class="col-5">Payment</dt><dd class="col-7">{{ badge(pay_badge(order.payment_status)) }}</dd>
+        <dt class="col-5">Delivery</dt><dd class="col-7">{{ badge(ful_badge(order.fulfilment_status)) }}
+          {% if order.fulfilled_at %}<span class="small text-muted">{{ order.fulfilled_at|eat }}</span>{% endif %}</dd>
+      </dl>
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="border rounded bg-white p-3 h-100">
+      <h2 class="h6">Delivery</h2>
+      {% if order.payment_status != 'paid' %}
+        <p class="small text-muted mb-0">Delivery opens once payment is confirmed. Do not send a bundle for an unpaid order.</p>
+      {% elif order.fulfilment_status in ('delivered', 'refunded') %}
+        <p class="small mb-0">Closed: {{ ful_badge(order.fulfilment_status)[0] }}. {{ order.fulfilment_note or '' }}</p>
+      {% else %}
+        <p class="small">Send {{ order.data_label }} ({{ order.validity_label }}) to <strong class="font-monospace">{{ order.recipient_phone|phone }}</strong>, then record the result.</p>
+        <form method="post" novalidate>
+          {{ form.hidden_tag() }}
+          <div class="mb-3">{{ form.status.label(class="form-label") }}{{ form.status(class="form-select") }}</div>
+          {{ field(form.note, placeholder="e.g. Sent via reseller line at 14:05") }}
+          <button class="btn btn-brand" type="submit">Save delivery status</button>
+        </form>
+      {% endif %}
+    </div>
+  </div>
+</div>
+<div class="border rounded bg-white p-3 mt-3">
+  <h2 class="h6">Payment attempts</h2>
+  {% if payments_list %}
+  <div class="table-responsive"><table class="table table-sm small align-middle mb-0">
+    <thead><tr><th>When</th><th>Phone</th><th>Status</th><th>Receipt</th><th>Result</th><th>Checkout ID</th><th></th></tr></thead>
+    <tbody>
+    {% for p in payments_list %}
+    <tr>
+      <td class="text-nowrap">{{ p.created_at|eat }}</td>
+      <td>{{ p.phone|phone }}</td>
+      <td>{{ badge(pay_badge(p.status)) }}{% if p.is_simulated %} <span class="badge text-bg-warning">simulated</span>{% endif %}</td>
+      <td class="font-monospace">{{ p.mpesa_receipt or '—' }}</td>
+      <td>{{ p.result_code or '' }} {{ p.result_desc or '' }}</td>
+      <td class="font-monospace small text-break">{{ p.checkout_request_id or '—' }}</td>
+      <td>
+        {% if p.status in ('initiated', 'unverified') and p.checkout_request_id and not p.is_simulated %}
+        <form method="post" action="{{ url_for('admin.payment_verify', payment_id=p.id) }}">
+          {{ confirm.hidden_tag() }}<button class="btn btn-sm btn-outline-primary">Check with M-PESA</button></form>
+        {% endif %}
+      </td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  {% else %}<p class="small text-muted mb-0">No payment attempts yet.</p>{% endif %}
+</div>
+{% endblock %}

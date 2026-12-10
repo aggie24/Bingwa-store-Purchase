@@ -1,0 +1,36 @@
+{% extends "admin/_layout.html" %}
+{% from "_macros.html" import badge, pager %}
+{% block title %}Transactions{% endblock %}
+{% block admin %}
+<h1 class="h4 mb-3">M-PESA transactions</h1>
+<form class="row g-2 mb-3" method="get">
+  <div class="col-sm-5"><label class="form-label small" for="q">Receipt or order reference</label>
+    <input class="form-control form-control-sm" id="q" name="q" value="{{ search }}"></div>
+  <div class="col-sm-4"><label class="form-label small" for="status">Status</label>
+    <select class="form-select form-select-sm" id="status" name="status"><option value="">Any</option>
+      {% for s in statuses %}<option value="{{ s }}" {% if status == s %}selected{% endif %}>{{ pay_badge(s)[0] }}</option>{% endfor %}
+    </select></div>
+  <div class="col-sm-3 d-flex align-items-end"><button class="btn btn-sm btn-brand w-100">Filter transactions</button></div>
+</form>
+<div class="border rounded bg-white p-3">
+{% if pagination.items %}
+<div class="table-responsive"><table class="table table-sm align-middle mb-0">
+  <thead><tr><th>When</th><th>Order</th><th>Phone</th><th class="text-end">Amount</th><th>Status</th><th>Receipt</th><th>Result</th></tr></thead>
+  <tbody>
+  {% for p in pagination.items %}
+  <tr>
+    <td class="text-nowrap small">{{ p.created_at|eat }}</td>
+    <td><a class="font-monospace" href="{{ url_for('admin.order_detail', reference=p.order.reference) }}">{{ p.order.reference }}</a></td>
+    <td>{{ p.phone|phone }}</td>
+    <td class="text-end">{{ p.amount|kes }}</td>
+    <td>{{ badge(pay_badge(p.status)) }}{% if p.is_simulated %} <span class="badge text-bg-warning">simulated</span>{% endif %}</td>
+    <td class="font-monospace">{{ p.mpesa_receipt or '—' }}</td>
+    <td class="small">{{ p.result_desc or '' }}</td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table></div>
+{% else %}<p class="text-muted small mb-0">No transactions match.</p>{% endif %}
+</div>
+<div class="mt-3">{{ pager(pagination, 'admin.transactions', q=search, status=status) }}</div>
+{% endblock %}

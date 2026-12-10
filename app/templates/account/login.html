@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% from "_macros.html" import field, check %}
+{% block title %}Sign in{% endblock %}
+{% block content %}
+<div class="row justify-content-center"><div class="col-md-6 col-lg-4">
+  <h1 class="h4">Sign in</h1>
+  <form method="post" novalidate>
+    {{ form.hidden_tag() }}
+    {{ field(form.email, autocomplete="email") }}
+    {{ field(form.password, autocomplete="current-password") }}
+    {{ check(form.remember) }}
+    <button class="btn btn-brand w-100" type="submit">Sign in</button>
+  </form>
+  <p class="small mt-3">New here? <a href="{{ url_for('account.register') }}">Create an account</a>. You can also buy without one.</p>
+</div></div>
+{% endblock %}

@@ -1,0 +1,24 @@
+{% from "_macros.html" import badge %}
+{% set rows = recent if recent is defined else pagination.items %}
+{% if rows %}
+<div class="table-responsive">
+<table class="table table-sm align-middle mb-0">
+  <thead><tr><th>Reference</th><th>Bundle</th><th>Recipient</th><th class="text-end">Amount</th><th>Payment</th><th>Delivery</th><th>Placed</th></tr></thead>
+  <tbody>
+  {% for o in rows %}
+  <tr>
+    <td><a class="font-monospace" href="{{ url_for('admin.order_detail', reference=o.reference) }}">{{ o.reference }}</a></td>
+    <td>{{ o.plan_name }}</td>
+    <td class="text-nowrap">{{ o.recipient_phone|phone }}</td>
+    <td class="text-end">{{ o.amount|kes }}</td>
+    <td>{{ badge(pay_badge(o.payment_status)) }}</td>
+    <td>{{ badge(ful_badge(o.fulfilment_status)) }}</td>
+    <td class="text-nowrap small">{{ o.created_at|eat }}</td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% else %}
+<p class="text-muted small mb-0">No orders match.</p>
+{% endif %}

@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Help{% endblock %}
+{% block content %}
+<div class="mx-auto" style="max-width:44rem">
+  <h1 class="h4 mb-3">Help</h1>
+  <h2 class="h6">Which numbers can I buy for?</h2>
+  <p>Safaricom lines only. You can pay from one Safaricom M-PESA number and send the bundle to another.</p>
+  <h2 class="h6">I did not get the M-PESA prompt</h2>
+  <p>Make sure your phone is on and unlocked, then open your order and tap "Send M-PESA prompt" again. You are only charged once you enter your PIN.</p>
+  <h2 class="h6">I paid but have not received the bundle</h2>
+  <p>Open your order with <a href="{{ url_for('store.track') }}">Track order</a>. If payment shows as Paid, the bundle is on its way. If delivery fails, the order will say so and we will resend it or refund you.</p>
+  <h2 class="h6">Do I need an account?</h2>
+  <p>No. An account only keeps a list of your past orders.</p>
+</div>
+{% endblock %}

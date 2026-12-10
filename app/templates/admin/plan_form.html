@@ -1,0 +1,25 @@
+{% extends "admin/_layout.html" %}
+{% from "_macros.html" import field, check %}
+{% block title %}{{ 'Edit plan' if plan else 'Add plan' }}{% endblock %}
+{% block admin %}
+<a class="small" href="{{ url_for('admin.plans') }}">&larr; Plans</a>
+<h1 class="h4 mt-2">{{ 'Edit ' ~ plan.name if plan else 'Add a plan' }}</h1>
+<form method="post" novalidate style="max-width:36rem">
+  {{ form.hidden_tag() }}
+  {{ field(form.name, placeholder="1GB for 24 hours") }}
+  <div class="mb-3">{{ form.category.label(class="form-label") }}{{ form.category(class="form-select") }}</div>
+  <div class="row">
+    <div class="col-sm-6">{{ field(form.data_mb, type="number", min=1) }}</div>
+    <div class="col-sm-6">{{ field(form.validity_hours, type="number", min=1) }}</div>
+  </div>
+  <div class="row">
+    <div class="col-sm-6">{{ field(form.price, type="number", min=1, step=1) }}</div>
+    <div class="col-sm-6">{{ field(form.sort_order, type="number", min=0) }}</div>
+  </div>
+  {{ field(form.description) }}
+  {{ check(form.is_active) }}
+  {% if plan %}<p class="small text-muted">Price changes apply to new orders only. Existing orders keep the price they were placed at.</p>{% endif %}
+  <button class="btn btn-brand" type="submit">{{ 'Save plan' if plan else 'Add plan' }}</button>
+  <a class="btn btn-link" href="{{ url_for('admin.plans') }}">Cancel</a>
+</form>
+{% endblock %}

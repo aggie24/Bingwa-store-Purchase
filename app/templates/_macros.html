@@ -1,0 +1,32 @@
+{% macro field(f, type=None, help=None) -%}
+<div class="mb-3">
+  {{ f.label(class="form-label") }}
+  {% set cls = "form-control" + (" is-invalid" if f.errors else "") %}
+  {% if type %}{{ f(class=cls, type=type, **kwargs) }}{% else %}{{ f(class=cls, **kwargs) }}{% endif %}
+  {% for e in f.errors %}<div class="invalid-feedback">{{ e }}</div>{% endfor %}
+  {% if help or f.description %}<div class="form-text">{{ help or f.description }}</div>{% endif %}
+</div>
+{%- endmacro %}
+
+{% macro check(f) -%}
+<div class="form-check mb-3">
+  {{ f(class="form-check-input") }} {{ f.label(class="form-check-label") }}
+</div>
+{%- endmacro %}
+
+{% macro badge(pair) -%}
+<span class="badge text-bg-{{ pair[1] }}">{{ pair[0] }}</span>
+{%- endmacro %}
+
+{% macro pager(pagination, endpoint) -%}
+{% if pagination.pages > 1 %}
+<nav aria-label="Pages"><ul class="pagination pagination-sm">
+  {% for p in pagination.iter_pages() %}
+    {% if p %}
+      <li class="page-item {% if p == pagination.page %}active{% endif %}">
+        <a class="page-link" href="{{ url_for(endpoint, page=p, **kwargs) }}">{{ p }}</a></li>
+    {% else %}<li class="page-item disabled"><span class="page-link">…</span></li>{% endif %}
+  {% endfor %}
+</ul></nav>
+{% endif %}
+{%- endmacro %}

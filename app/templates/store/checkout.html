@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% from "_macros.html" import field, check %}
+{% block title %}Checkout: {{ plan.name }}{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-6">
+    <a href="{{ url_for('store.index') }}" class="small">&larr; All bundles</a>
+    <h1 class="h4 mt-2">Checkout</h1>
+    <div class="card mb-3">
+      <div class="card-body d-flex justify-content-between align-items-center">
+        <div>
+          <div class="fw-semibold">{{ plan.name }}</div>
+          <div class="text-muted small">{{ plan.data_label }} · valid {{ plan.validity_label }}</div>
+        </div>
+        <div class="plan-price">{{ plan.price|kes }}</div>
+      </div>
+    </div>
+    {% if not payments_enabled %}
+    <div class="alert alert-warning">M-PESA checkout is not switched on yet. Your order will be saved but cannot be paid until it is.</div>
+    {% endif %}
+    <form method="post" novalidate data-disable-on-submit>
+      {{ form.hidden_tag() }}
+      {{ field(form.recipient_phone, type="tel", inputmode="numeric", autocomplete="tel", placeholder="07XX XXX XXX", help="Safaricom numbers only.") }}
+      {{ check(form.pay_from_other) }}
+      <div id="payer-wrap" class="{% if not form.pay_from_other.data %}d-none{% endif %}">
+        {{ field(form.payer_phone, type="tel", inputmode="numeric", placeholder="07XX XXX XXX") }}
+      </div>
+      <button type="submit" class="btn btn-brand btn-lg w-100">Pay {{ plan.price|kes }} with M-PESA</button>
+      <p class="small text-muted mt-2 mb-0">You will get an M-PESA prompt on
+        <span id="payer-hint">the same number</span>. The bundle is sent after payment is confirmed.</p>
+    </form>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+  (function () {
+    var box = document.getElementById('pay_from_other'), wrap = document.getElementById('payer-wrap'),
+        hint = document.getElementById('payer-hint');
+    function sync() { wrap.classList.toggle('d-none', !box.checked); hint.textContent = box.checked ? 'the paying number' : 'the same number'; }
+    box.addEventListener('change', sync); sync();
+  })();
+</script>
+{% endblock %}

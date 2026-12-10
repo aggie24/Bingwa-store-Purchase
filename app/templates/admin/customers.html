@@ -1,0 +1,21 @@
+{% extends "admin/_layout.html" %}
+{% from "_macros.html" import pager %}
+{% block title %}Customers{% endblock %}
+{% block admin %}
+<h1 class="h4 mb-3">Registered customers</h1>
+<p class="small text-muted">Guests do not appear here; find their orders by phone number on the Orders page.</p>
+<div class="border rounded bg-white p-3">
+{% if pagination.items %}
+<div class="table-responsive"><table class="table table-sm mb-0">
+  <thead><tr><th>Name</th><th>Email</th><th>Phone</th><th class="text-end">Orders</th><th>Joined</th></tr></thead>
+  <tbody>
+  {% for u in pagination.items %}
+  <tr><td>{{ u.full_name }}</td><td>{{ u.email }}</td><td>{{ u.phone|phone }}</td>
+      <td class="text-end">{{ u.orders.count() }}</td><td class="small">{{ u.created_at|eat('%d %b %Y') }}</td></tr>
+  {% endfor %}
+  </tbody>
+</table></div>
+{% else %}<p class="text-muted small mb-0">No registered customers yet.</p>{% endif %}
+</div>
+<div class="mt-3">{{ pager(pagination, 'admin.customers') }}</div>
+{% endblock %}

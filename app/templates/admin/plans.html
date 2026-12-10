@@ -1,0 +1,45 @@
+{% extends "admin/_layout.html" %}
+{% block title %}Plans{% endblock %}
+{% block admin %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h1 class="h4 mb-0">Bundle plans</h1>
+  <a class="btn btn-brand" href="{{ url_for('admin.plan_new') }}">Add plan</a>
+</div>
+{% if not plans %}
+<div class="text-center py-5 border rounded bg-white">
+  <h2 class="h6">No plans yet</h2>
+  <p class="text-muted">Add your first bundle so customers have something to buy.</p>
+  <a class="btn btn-brand" href="{{ url_for('admin.plan_new') }}">Add plan</a>
+</div>
+{% else %}
+<div class="table-responsive border rounded bg-white">
+<table class="table align-middle mb-0">
+  <thead><tr><th>Name</th><th>Category</th><th>Data</th><th>Validity</th><th class="text-end">Price</th><th>Status</th><th class="text-end">Actions</th></tr></thead>
+  <tbody>
+  {% for p in plans %}
+  <tr class="{% if not p.is_active %}text-muted{% endif %}">
+    <td>{{ p.name }}</td>
+    <td>{{ p.category_label }}</td>
+    <td>{{ p.data_label }}</td>
+    <td>{{ p.validity_label }}</td>
+    <td class="text-end">{{ p.price|kes }}</td>
+    <td>{% if p.is_active %}<span class="badge text-bg-success">Visible</span>{% else %}<span class="badge text-bg-secondary">Hidden</span>{% endif %}</td>
+    <td class="text-end text-nowrap">
+      <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('admin.plan_edit', plan_id=p.id) }}">Edit</a>
+      <form method="post" action="{{ url_for('admin.plan_toggle', plan_id=p.id) }}" class="d-inline">
+        {{ form.hidden_tag() }}
+        <button class="btn btn-sm btn-outline-secondary">{{ 'Hide' if p.is_active else 'Show' }}</button>
+      </form>
+      <form method="post" action="{{ url_for('admin.plan_delete', plan_id=p.id) }}" class="d-inline"
+            data-confirm="Delete the plan &quot;{{ p.name }}&quot;? Plans with orders are hidden instead.">
+        {{ form.hidden_tag() }}
+        <button class="btn btn-sm btn-outline-danger">Delete</button>
+      </form>
+    </td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endif %}
+{% endblock %}

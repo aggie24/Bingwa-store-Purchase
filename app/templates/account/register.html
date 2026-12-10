@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% from "_macros.html" import field %}
+{% block title %}Create account{% endblock %}
+{% block content %}
+<div class="row justify-content-center"><div class="col-md-6 col-lg-5">
+  <h1 class="h4">Create an account</h1>
+  <p class="text-muted small">An account keeps your purchase history. Orders you placed in this browser are added to it.</p>
+  <form method="post" novalidate>
+    {{ form.hidden_tag() }}
+    {{ field(form.full_name, autocomplete="name") }}
+    {{ field(form.email, autocomplete="email") }}
+    {{ field(form.phone, type="tel", inputmode="numeric", placeholder="07XX XXX XXX", help="Filled in for you at checkout.") }}
+    {{ field(form.password, autocomplete="new-password", help="At least 8 characters.") }}
+    {{ field(form.confirm, autocomplete="new-password") }}
+    <button class="btn btn-brand w-100" type="submit">Create account</button>
+  </form>
+</div></div>
+{% endblock %}

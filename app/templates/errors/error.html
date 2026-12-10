@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% set messages = {
+  400: ("That request was not valid", "Go back and try again. If you were submitting a form, reload the page first."),
+  403: ("You do not have access to this page", "Sign in with an account that has permission."),
+  404: ("Page not found", "The link may be wrong, or the order may belong to another browser. Use Track order with your reference and phone number."),
+  429: ("Too many attempts", "Wait a minute, then try again."),
+  500: ("Something went wrong on our side", "Try again in a moment. Your payment and order details are safe."),
+} %}
+{% block title %}{{ messages[code][0] }}{% endblock %}
+{% block content %}
+<div class="py-5 text-center mx-auto" style="max-width:32rem">
+  <p class="text-muted mb-1">Error {{ code }}</p>
+  <h1 class="h3">{{ messages[code][0] }}</h1>
+  <p class="text-muted">{{ messages[code][1] }}</p>
+  <a class="btn btn-brand" href="{{ url_for('store.index') }}">Browse bundles</a>
+  <a class="btn btn-link" href="{{ url_for('store.track') }}">Track an order</a>
+</div>
+{% endblock %}

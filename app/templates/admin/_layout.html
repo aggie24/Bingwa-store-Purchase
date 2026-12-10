@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block main_class %}container-fluid py-4{% endblock %}
+{% block content %}
+<div class="row">
+  <aside class="col-md-3 col-lg-2 mb-3">
+    <nav class="nav nav-pills flex-md-column flex-nowrap overflow-auto admin-nav">
+      {% set ep = request.endpoint %}
+      <a class="nav-link {% if ep == 'admin.dashboard' %}active{% endif %}" href="{{ url_for('admin.dashboard') }}">Dashboard</a>
+      <a class="nav-link {% if ep in ('admin.orders','admin.order_detail') %}active{% endif %}" href="{{ url_for('admin.orders') }}">Orders</a>
+      <a class="nav-link {% if ep.startswith('admin.plan') %}active{% endif %}" href="{{ url_for('admin.plans') }}">Plans</a>
+      <a class="nav-link {% if ep == 'admin.transactions' %}active{% endif %}" href="{{ url_for('admin.transactions') }}">Transactions</a>
+      <a class="nav-link {% if ep == 'admin.customers' %}active{% endif %}" href="{{ url_for('admin.customers') }}">Customers</a>
+      <a class="nav-link {% if ep == 'admin.activity' %}active{% endif %}" href="{{ url_for('admin.activity') }}">Activity log</a>
+    </nav>
+  </aside>
+  <section class="col-md-9 col-lg-10">
+    {% block admin %}{% endblock %}
+  </section>
+</div>
+{% endblock %}

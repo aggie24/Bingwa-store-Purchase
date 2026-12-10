@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% from "_macros.html" import field %}
+{% block title %}Track an order{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-md-6 col-lg-5">
+    <h1 class="h4">Track an order</h1>
+    <p class="text-muted">Enter your order reference and the phone number used on the order.</p>
+    <form method="post" novalidate>
+      {{ form.hidden_tag() }}
+      {{ field(form.reference, placeholder="BWXXXXXXXX", autocapitalize="characters", autocomplete="off") }}
+      {{ field(form.phone, type="tel", inputmode="numeric", placeholder="07XX XXX XXX") }}
+      <button class="btn btn-brand w-100" type="submit">Find my order</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,20 @@
+{% extends "admin/_layout.html" %}
+{% from "_macros.html" import pager %}
+{% block title %}Activity log{% endblock %}
+{% block admin %}
+<h1 class="h4 mb-3">Activity log</h1>
+<div class="border rounded bg-white p-3">
+{% if pagination.items %}
+<div class="table-responsive"><table class="table table-sm small mb-0">
+  <thead><tr><th>When</th><th>Who</th><th>Action</th><th>Target</th><th>Detail</th></tr></thead>
+  <tbody>
+  {% for a in pagination.items %}
+  <tr><td class="text-nowrap">{{ a.created_at|eat }}</td><td>{{ a.actor.email if a.actor else 'system' }}</td>
+      <td>{{ a.action }}</td><td>{{ a.target or '' }}</td><td>{{ a.detail or '' }}</td></tr>
+  {% endfor %}
+  </tbody>
+</table></div>
+{% else %}<p class="text-muted small mb-0">Nothing recorded yet.</p>{% endif %}
+</div>
+<div class="mt-3">{{ pager(pagination, 'admin.activity') }}</div>
+{% endblock %}

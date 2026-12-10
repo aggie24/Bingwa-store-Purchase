@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% from "_macros.html" import badge %}
+{% block title %}Order {{ order.reference }}{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-7">
+    <p class="text-muted small mb-1">Order reference</p>
+    <h1 class="h3 font-monospace mb-1" id="ref">{{ order.reference }}</h1>
+    <p class="small text-muted">Save this reference. You need it with your phone number to track this order.</p>
+
+    <div class="card mb-3" id="order-card" data-poll-url="{{ url_for('store.order_status_json', reference=order.reference) }}"
+         data-payment="{{ order.payment_status }}" data-fulfilment="{{ order.fulfilment_status }}">
+      <div class="card-body">
+        <dl class="row mb-0">
+          <dt class="col-5">Bundle</dt><dd class="col-7">{{ order.plan_name }} ({{ order.data_label }}, {{ order.validity_label }})</dd>
+          <dt class="col-5">Amount</dt><dd class="col-7">{{ order.amount|kes }}</dd>
+          <dt class="col-5">Bundle goes to</dt><dd class="col-7">{{ mask_phone(order.recipient_phone) }}</dd>
+          {% if order.payer_phone != order.recipient_phone %}
+          <dt class="col-5">Paid from</dt><dd class="col-7">{{ mask_phone(order.payer_phone) }}</dd>
+          {% endif %}
+          <dt class="col-5">Placed</dt><dd class="col-7">{{ order.created_at|eat }}</dd>
+          <dt class="col-5">Payment</dt><dd class="col-7">{{ badge(pay_badge(order.payment_status)) }}</dd>
+          <dt class="col-5">Delivery</dt><dd class="col-7">{{ badge(ful_badge(order.fulfilment_status)) }}
+            {% if order.fulfilment_note %}<div class="small text-muted mt-1">{{ order.fulfilment_note }}</div>{% endif %}</dd>
+        </dl>
+      </div>
+    </div>
+
+    {% if order.payment_status == 'processing' %}
+      <div class="alert alert-info d-flex align-items-center gap-2" role="status">
+        <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+        <span>Enter your M-PESA PIN on your phone. This page updates when the payment is confirmed.</span>
+      </div>
+    {% elif order.payment_status == 'paid' and order.fulfilment_status == 'queued' %}
+      <div class="alert alert-success">Payment received. Your bundle is being sent to {{ mask_phone(order.recipient_phone) }}.</div>
+    {% elif order.fulfilment_status == 'delivered' %}
+      <div class="alert alert-success">Your bundle was delivered to {{ mask_phone(order.recipient_phone) }}.</div>
+    {% elif order.payment_status in ('failed', 'cancelled') %}
+      <div class="alert alert-warning">The payment did not go through{% if order.latest_payment and order.latest_payment.result_desc %}: {{ order.latest_payment.result_desc }}{% endif %}. You can try again.</div>
+    {% elif order.payment_status == 'expired' %}
+      <div class="alert alert-secondary">This order expired before it was paid. <a href="{{ url_for('store.index') }}">Place a new order</a>.</div>
+    {% endif %}
+
+    {% if order.is_payable %}
+      {% if payments_enabled %}
+      <form method="post" action="{{ url_for('store.retry_payment', reference=order.reference) }}" data-disable-on-submit>
+        {{ form.hidden_tag() }}
+        <button class="btn btn-brand w-100" type="submit">Send M-PESA prompt to {{ mask_phone(order.payer_phone) }}</button>
+      </form>
+      {% else %}
+      <div class="alert alert-warning">M-PESA checkout is not switched on yet. Your order is saved; come back to pay once it is.</div>
+      {% endif %}
+      {% if simulator %}
+      <div class="border border-warning rounded p-3 mt-3">
+        <p class="small mb-2"><strong>Development only.</strong> Simulate the M-PESA result. This never runs in production.</p>
+        <form method="post" action="{{ url_for('store.simulate', reference=order.reference, outcome='success') }}" class="d-inline">
+          {{ form.hidden_tag() }}<button class="btn btn-sm btn-outline-success">Simulate successful payment</button></form>
+        <form method="post" action="{{ url_for('store.simulate', reference=order.reference, outcome='cancel') }}" class="d-inline">
+          {{ form.hidden_tag() }}<button class="btn btn-sm btn-outline-secondary">Simulate cancelled payment</button></form>
+      </div>
+      {% endif %}
+    {% endif %}
+
+    <p class="mt-4 small">
+      <button type="button" class="btn btn-sm btn-outline-secondary" data-copy="{{ url_for('store.order_status', reference=order.reference, t=order.tracking_token, _external=True) }}">Copy private tracking link</button>
+      <span class="text-muted ms-2">Anyone with this link can see the order status.</span>
+    </p>
+  </div>
+</div>
+{% endblock %}

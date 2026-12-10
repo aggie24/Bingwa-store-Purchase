@@ -1,0 +1,60 @@
+{% extends "admin/_layout.html" %}
+{% from "_macros.html" import badge %}
+{% block title %}Dashboard{% endblock %}
+{% block admin %}
+<h1 class="h4 mb-3">Dashboard</h1>
+{% if not payments_enabled %}
+<div class="alert alert-warning">M-PESA is not configured. Customers can browse but cannot pay. Add your Daraja credentials to the environment (see README).</div>
+{% endif %}
+{% if queue_count %}
+<div class="alert alert-primary d-flex justify-content-between align-items-center">
+  <span><strong>{{ queue_count }}</strong> paid order{{ 's' if queue_count != 1 }} waiting for delivery.</span>
+  <a class="btn btn-sm btn-primary" href="{{ url_for('admin.orders', payment='paid', fulfilment='queued') }}">Open delivery queue</a>
+</div>
+{% endif %}
+{% if unverified %}
+<div class="alert alert-info">{{ unverified }} payment{{ 's' if unverified != 1 }} received but not yet confirmed with M-PESA. <a href="{{ url_for('admin.transactions', status='unverified') }}">Review</a></div>
+{% endif %}
+<div class="row g-3 mb-4">
+  {% for key, label in [('today','Today'),('week','Last 7 days'),('month','Last 30 days'),('all','All time')] %}
+  <div class="col-6 col-lg-3">
+    <div class="stat border rounded bg-white p-3 h-100">
+      <div class="text-muted small">{{ label }}</div>
+      <div class="stat-value">{{ stats[key][0]|kes }}</div>
+      <div class="small text-muted">{{ stats[key][1] }} paid order{{ 's' if stats[key][1] != 1 }}</div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+<div class="row g-3">
+  <div class="col-lg-8">
+    <div class="border rounded bg-white p-3 h-100">
+      <h2 class="h6">Paid sales, last 14 days</h2>
+      <div class="bar-chart" role="img" aria-label="Daily paid sales for the last 14 days">
+        {% for d in chart %}
+        <div class="bar-col" title="{{ d.label }}: {{ d.value|kes }}">
+          <div class="bar" style="height: {{ (d.value / max_value * 100)|round(1) }}%"></div>
+          <div class="bar-label">{{ d.label.split(' ')[0] }}</div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-4">
+    <div class="border rounded bg-white p-3 h-100">
+      <h2 class="h6">Best sellers</h2>
+      {% if top_plans %}
+      <table class="table table-sm mb-0">
+        {% for name, count, total in top_plans %}
+        <tr><td>{{ name }}</td><td class="text-end">{{ count }}</td><td class="text-end">{{ total|kes }}</td></tr>
+        {% endfor %}
+      </table>
+      {% else %}<p class="text-muted small mb-0">No paid orders yet.</p>{% endif %}
+    </div>
+  </div>
+</div>
+<div class="border rounded bg-white p-3 mt-3">
+  <div class="d-flex justify-content-between"><h2 class="h6">Latest orders</h2><a class="small" href="{{ url_for('admin.orders') }}">All orders</a></div>
+  {% include "admin/_orders_table.html" with context %}
+</div>
+{% endblock %}
