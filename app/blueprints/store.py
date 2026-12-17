@@ -34,9 +34,11 @@ def _can_view(order, token=None):
 
 @bp.route("/")
 def welcome():
-    """Landing page: short intro animation, then choose guest, customer or admin."""
-    if current_user.is_authenticated:
-        return redirect(url_for("admin.dashboard" if current_user.is_admin else "store.index"))
+    """Landing page: short intro animation, then choose guest, customer or admin.
+
+    Always shown, even to someone already signed in: they get a "continue" button
+    and a sign-out button instead of the sign-in choices.
+    """
     return render_template("store/welcome.html")
 
 

@@ -77,10 +77,11 @@ def login():
 @bp.route("/logout", methods=["POST"])
 @login_required
 def logout():
-    logout_user()
+    # Clear first: logout_user() then records that the "remember me" cookie must be
+    # deleted. Clearing afterwards erased that note and left people signed in.
     session.clear()
-    flash("You are signed out.", "info")
-    return redirect(url_for("store.index"))
+    logout_user()
+    return redirect(url_for("store.welcome"))
 
 
 @bp.route("/orders")

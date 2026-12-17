@@ -16,15 +16,22 @@ def test_welcome_offers_guest_customer_admin(client):
     assert client.get("/guest").headers["Location"].endswith("/plans")
 
 
-def test_signed_in_admin_skips_welcome(client):
+def test_signed_in_admin_still_sees_welcome(client):
     login(client, "admin@example.com", "admin-password-123")
-    assert client.get("/").headers["Location"].endswith("/admin/")
+    r = client.get("/")
+    assert r.status_code == 200 and b"intro-word" in r.data
+    assert b"Signed in as" in r.data and b"Go to admin dashboard" in r.data
+    assert b"Continue as guest" not in r.data
+    r = client.post("/account/logout")
+    assert r.headers["Location"].endswith("/")
+    assert b"Continue as guest" in client.get("/").data
 
 
-def test_signed_in_customer_skips_welcome(client):
+def test_signed_in_customer_still_sees_welcome(client):
     client.post("/account/register", data={"full_name": "C", "email": "c@example.com",
                                            "password": "password123", "confirm": "password123"})
-    assert client.get("/").headers["Location"].endswith("/plans")
+    r = client.get("/")
+    assert r.status_code == 200 and b"Go to plans" in r.data and b"Go to admin dashboard" not in r.data
 
 
 def test_admin_login_refuses_customers(app, client):
@@ -109,3 +116,12 @@ def test_init_db_seeds_missing_types_only(app, monkeypatch):
     assert Plan.query.filter_by(plan_type="data").count() == before  # data already existed
     assert Plan.query.filter_by(plan_type="minutes").count() > 0
     assert Plan.query.filter_by(plan_type="sms").count() > 0
+
+
+def test_logout_clears_remember_me(client):
+    client.post("/account/login", data={"email": "admin@example.com", "password": "admin-password-123",
+                                        "remember": "y"})
+    assert client.get_cookie("remember_token") is not None
+    client.post("/account/logout")
+    assert client.get_cookie("remember_token") is None
+    assert client.get("/admin/").status_code == 302
