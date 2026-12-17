@@ -14,7 +14,7 @@ def _register(client, email="jane@example.com"):
 
 def test_register_claims_guest_orders_and_shows_history(client):
     pid = plan_id("1GB for 24 hours")
-    client.post(f"/buy/{pid}", data={"plan_id": pid, "recipient_phone": "0712345678"})
+    client.post(f"/buy/{pid}", data={"plan_id": pid, "recipient_phone": "0712345678", "payer_phone": "0712345678"})
     order = Order.query.one()
     assert _register(client).status_code == 302
     user = User.query.filter_by(email="jane@example.com").one()
@@ -38,7 +38,7 @@ def test_login_logout_and_bad_password(client):
     r = login(client, "jane@example.com", "wrong")
     assert b"incorrect" in r.data
     r = login(client, "JANE@example.com", "password123")
-    assert r.status_code == 302 and r.headers["Location"].endswith("/account/orders")
+    assert r.status_code == 302 and r.headers["Location"].endswith("/plans")
 
 
 def test_open_redirect_blocked(client):
@@ -52,12 +52,13 @@ def test_open_redirect_blocked(client):
 def test_logged_in_order_is_linked(client):
     _register(client)
     pid = plan_id("1GB for 24 hours")
-    client.post(f"/buy/{pid}", data={"plan_id": pid, "recipient_phone": "0712345678"})
+    client.post(f"/buy/{pid}", data={"plan_id": pid, "recipient_phone": "0712345678", "payer_phone": "0712345678"})
     assert Order.query.one().user.email == "jane@example.com"
 
 
 def test_admin_pages_need_admin(app, client):
-    assert client.get("/admin/").status_code == 302  # to login
+    r = client.get("/admin/")
+    assert r.status_code == 302 and "/admin/login" in r.headers["Location"]
     _register(client)
     for url in ["/admin/", "/admin/plans", "/admin/orders", "/admin/transactions", "/admin/customers",
                 "/admin/activity", "/admin/plans/new"]:
@@ -71,21 +72,21 @@ def test_admin_pages_render(admin_client):
 
 
 def test_admin_login_redirects_to_dashboard(client):
-    r = login(client, "admin@example.com", "admin-password-123")
+    r = client.post("/admin/login", data={"email": "admin@example.com", "password": "admin-password-123"})
     assert r.headers["Location"].endswith("/admin/")
 
 
 def test_plan_crud(admin_client):
     r = admin_client.post("/admin/plans/new", data={
-        "name": "5GB for 30 days", "category": "monthly", "data_mb": 5120, "validity_hours": 720,
-        "price": "800", "description": "", "sort_order": 3, "is_active": "y"})
+        "name": "5GB for 30 days", "plan_type": "data", "category": "monthly", "quantity": 5120,
+        "validity_hours": 720, "price": "800", "description": "", "sort_order": 3, "is_active": "y"})
     assert r.status_code == 302
     plan = Plan.query.filter_by(name="5GB for 30 days").one()
     assert plan.data_label == "5GB" and plan.validity_label == "1 month"
 
     r = admin_client.post(f"/admin/plans/{plan.id}/edit", data={
-        "name": "5GB for 30 days", "category": "monthly", "data_mb": 5120, "validity_hours": 720,
-        "price": "750", "sort_order": 3, "is_active": "y"})
+        "name": "5GB for 30 days", "plan_type": "data", "category": "monthly", "quantity": 5120,
+        "validity_hours": 720, "price": "750", "sort_order": 3, "is_active": "y"})
     assert r.status_code == 302
     assert str(db.session.get(Plan, plan.id).price) == "750.00"
 
@@ -99,7 +100,8 @@ def test_plan_crud(admin_client):
 
 def test_plan_price_must_be_whole_shillings(admin_client):
     r = admin_client.post("/admin/plans/new", data={
-        "name": "X", "category": "daily", "data_mb": 10, "validity_hours": 1, "price": "10.50", "sort_order": 0})
+        "name": "X", "plan_type": "data", "category": "daily", "quantity": 10, "validity_hours": 1,
+        "price": "10.50", "sort_order": 0})
     assert r.status_code == 200
     assert Plan.query.filter_by(name="X").count() == 0
 
@@ -107,7 +109,7 @@ def test_plan_price_must_be_whole_shillings(admin_client):
 def test_delete_plan_with_orders_hides_it(app, client, admin_client):
     pid = plan_id("1GB for 24 hours")
     other = app.test_client()
-    other.post(f"/buy/{pid}", data={"plan_id": pid, "recipient_phone": "0712345678"})
+    other.post(f"/buy/{pid}", data={"plan_id": pid, "recipient_phone": "0712345678", "payer_phone": "0712345678"})
     admin_client.post(f"/admin/plans/{pid}/delete")
     plan = db.session.get(Plan, pid)
     assert plan is not None and plan.is_active is False
@@ -116,17 +118,17 @@ def test_delete_plan_with_orders_hides_it(app, client, admin_client):
 def test_price_change_does_not_alter_existing_orders(app, admin_client):
     pid = plan_id("1GB for 24 hours")
     guest = app.test_client()
-    guest.post(f"/buy/{pid}", data={"plan_id": pid, "recipient_phone": "0712345678"})
+    guest.post(f"/buy/{pid}", data={"plan_id": pid, "recipient_phone": "0712345678", "payer_phone": "0712345678"})
     admin_client.post(f"/admin/plans/{pid}/edit", data={
-        "name": "1GB for 24 hours", "category": "daily", "data_mb": 1024, "validity_hours": 24,
-        "price": "120", "sort_order": 1, "is_active": "y"})
+        "name": "1GB for 24 hours", "plan_type": "data", "category": "daily", "quantity": 1024,
+        "validity_hours": 24, "price": "120", "sort_order": 1, "is_active": "y"})
     assert str(Order.query.one().amount) == "99.00"
 
 
 def test_fulfilment_flow(app, admin_client):
     pid = plan_id("1GB for 24 hours")
     guest = app.test_client()
-    guest.post(f"/buy/{pid}", data={"plan_id": pid, "recipient_phone": "0712345678"})
+    guest.post(f"/buy/{pid}", data={"plan_id": pid, "recipient_phone": "0712345678", "payer_phone": "0712345678"})
     order = Order.query.one()
 
     # unpaid order cannot be marked delivered
@@ -158,7 +160,7 @@ def test_fulfilment_flow(app, admin_client):
 
 def test_admin_can_view_any_order_page(app, admin_client):
     pid = plan_id("1GB for 24 hours")
-    app.test_client().post(f"/buy/{pid}", data={"plan_id": pid, "recipient_phone": "0712345678"})
+    app.test_client().post(f"/buy/{pid}", data={"plan_id": pid, "recipient_phone": "0712345678", "payer_phone": "0712345678"})
     order = Order.query.one()
     assert admin_client.get(f"/order/{order.reference}").status_code == 200
     assert admin_client.get(f"/admin/orders/{order.reference}").status_code == 200
@@ -167,7 +169,7 @@ def test_admin_can_view_any_order_page(app, admin_client):
 def test_csrf_enforced_outside_tests(app, client):
     app.config["WTF_CSRF_ENABLED"] = True
     pid = plan_id("1GB for 24 hours")
-    r = client.post(f"/buy/{pid}", data={"plan_id": pid, "recipient_phone": "0712345678"})
+    r = client.post(f"/buy/{pid}", data={"plan_id": pid, "recipient_phone": "0712345678", "payer_phone": "0712345678"})
     assert r.status_code == 400
     assert Order.query.count() == 0
 

@@ -33,15 +33,37 @@ def _can_view(order, token=None):
 
 
 @bp.route("/")
+def welcome():
+    """Landing page: short intro animation, then choose guest, customer or admin."""
+    if current_user.is_authenticated:
+        return redirect(url_for("admin.dashboard" if current_user.is_admin else "store.index"))
+    return render_template("store/welcome.html")
+
+
+@bp.route("/guest")
+def continue_as_guest():
+    session["guest"] = True
+    return redirect(url_for("store.index"))
+
+
+@bp.route("/plans")
 def index():
     plans = (Plan.query.filter_by(is_active=True)
              .order_by(Plan.sort_order, Plan.price).all())
-    grouped = []
-    for key, label in Plan.CATEGORIES:
-        items = [p for p in plans if p.category == key]
-        if items:
-            grouped.append((key, label, items))
-    return render_template("store/index.html", grouped=grouped,
+    cat_order = [k for k, _ in Plan.CATEGORIES]
+    sections = []
+    for ptype, label in Plan.TYPES:
+        items = [p for p in plans if (p.plan_type or "data") == ptype]
+        groups = []
+        for cat, cat_label in Plan.CATEGORIES:
+            in_cat = [p for p in items if p.category == cat]
+            if in_cat:
+                groups.append((cat_label, in_cat))
+        sections.append((ptype, label, groups))
+    active = request.args.get("type")
+    if active not in {t for t, _ in Plan.TYPES}:
+        active = "data"
+    return render_template("store/index.html", sections=sections, active=active,
                            payments_enabled=payments.payments_enabled())
 
 
@@ -56,16 +78,11 @@ def checkout(plan_id):
     form = CheckoutForm(plan_id=plan.id)
     if request.method == "GET" and current_user.is_authenticated and current_user.phone:
         form.recipient_phone.data = "0" + current_user.phone[3:]
+        form.payer_phone.data = "0" + current_user.phone[3:]
 
     if form.validate_on_submit():
         recipient = form.recipient_phone.normalized
-        payer = recipient
-        if form.pay_from_other.data:
-            if not form.payer_phone.data:
-                form.payer_phone.errors.append("Enter the M-PESA number to pay from.")
-                return render_template("store/checkout.html", plan=plan, form=form,
-                                       payments_enabled=payments.payments_enabled())
-            payer = form.payer_phone.normalized
+        payer = form.payer_phone.normalized
 
         order = Order(
             reference=Order.new_reference(),
@@ -73,7 +90,9 @@ def checkout(plan_id):
             user_id=current_user.id if current_user.is_authenticated else None,
             plan=plan,
             plan_name=plan.name,
-            data_mb=plan.data_mb,
+            plan_type=plan.plan_type or "data",
+            quantity=plan.amount_value,
+            data_mb=plan.data_mb or 0,
             validity_hours=plan.validity_hours,
             amount=Decimal(plan.price),
             recipient_phone=recipient,

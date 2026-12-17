@@ -6,16 +6,17 @@
 <h1 class="h4 mt-2">{{ 'Edit ' ~ plan.name if plan else 'Add a plan' }}</h1>
 <form method="post" novalidate style="max-width:36rem">
   {{ form.hidden_tag() }}
-  {{ field(form.name, placeholder="1GB for 24 hours") }}
-  <div class="mb-3">{{ form.category.label(class="form-label") }}{{ form.category(class="form-select") }}</div>
+  {{ field(form.name, placeholder="e.g. 1GB for 24 hours, 50 minutes till midnight, 200 SMS") }}
   <div class="row">
-    <div class="col-sm-6">{{ field(form.data_mb, type="number", min=1) }}</div>
+    <div class="col-sm-6 mb-3">{{ form.plan_type.label(class="form-label") }}{{ form.plan_type(class="form-select") }}</div>
+    <div class="col-sm-6 mb-3">{{ form.category.label(class="form-label") }}{{ form.category(class="form-select") }}</div>
+  </div>
+  {{ field(form.quantity, type="number", min=1) }}
+  <div class="row">
     <div class="col-sm-6">{{ field(form.validity_hours, type="number", min=1) }}</div>
-  </div>
-  <div class="row">
     <div class="col-sm-6">{{ field(form.price, type="number", min=1, step=1) }}</div>
-    <div class="col-sm-6">{{ field(form.sort_order, type="number", min=0) }}</div>
   </div>
+  {{ field(form.sort_order, type="number", min=0) }}
   {{ field(form.description) }}
   {{ check(form.is_active) }}
   {% if plan %}<p class="small text-muted">Price changes apply to new orders only. Existing orders keep the price they were placed at.</p>{% endif %}

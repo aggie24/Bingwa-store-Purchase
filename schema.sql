@@ -1,12 +1,14 @@
 -- MySQL 8 / MariaDB 10.6+ schema for the Bingwa store.
--- Generated from app/models.py. `flask init-db` creates the same tables.
+-- Generated from app/models.py. `flask init-db` creates the same tables and upgrades older ones.
 
 SET NAMES utf8mb4;
 
 CREATE TABLE plans (
 	id INTEGER NOT NULL AUTO_INCREMENT, 
 	name VARCHAR(120) NOT NULL, 
+	plan_type VARCHAR(10) NOT NULL DEFAULT 'data', 
 	category VARCHAR(20) NOT NULL, 
+	quantity INTEGER, 
 	data_mb INTEGER NOT NULL, 
 	validity_hours INTEGER NOT NULL, 
 	price NUMERIC(10, 2) NOT NULL, 
@@ -20,6 +22,7 @@ CREATE TABLE plans (
 
 CREATE INDEX ix_plans_category ON plans (category);
 CREATE INDEX ix_plans_is_active ON plans (is_active);
+CREATE INDEX ix_plans_plan_type ON plans (plan_type);
 
 CREATE TABLE users (
 	id INTEGER NOT NULL AUTO_INCREMENT, 
@@ -57,6 +60,8 @@ CREATE TABLE orders (
 	user_id INTEGER, 
 	plan_id INTEGER NOT NULL, 
 	plan_name VARCHAR(120) NOT NULL, 
+	plan_type VARCHAR(10) NOT NULL DEFAULT 'data', 
+	quantity INTEGER, 
 	data_mb INTEGER NOT NULL, 
 	validity_hours INTEGER NOT NULL, 
 	amount NUMERIC(10, 2) NOT NULL, 

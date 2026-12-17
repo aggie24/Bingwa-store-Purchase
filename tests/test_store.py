@@ -5,7 +5,7 @@ from .conftest import plan_id
 
 
 def test_home_lists_only_active_plans(client):
-    r = client.get("/")
+    r = client.get("/plans")
     assert r.status_code == 200
     assert b"1GB" in r.data and b"2.5GB" in r.data
     assert b"Hidden plan" not in r.data
@@ -18,7 +18,7 @@ def test_hidden_plan_cannot_be_bought(client, app):
 
 def test_guest_checkout_creates_order_and_sends_stk(client, fake_mpesa):
     pid = plan_id("1GB for 24 hours")
-    r = client.post(f"/buy/{pid}", data={"plan_id": pid, "recipient_phone": "0712345678"})
+    r = client.post(f"/buy/{pid}", data={"plan_id": pid, "recipient_phone": "0712345678", "payer_phone": "0712345678"})
     assert r.status_code == 302
     order = Order.query.one()
     assert order.reference.startswith("BW") and len(order.reference) == 10
@@ -36,7 +36,7 @@ def test_guest_checkout_creates_order_and_sends_stk(client, fake_mpesa):
 def test_checkout_pay_from_other_number(client, fake_mpesa):
     pid = plan_id("1GB for 24 hours")
     client.post(f"/buy/{pid}", data={"plan_id": pid, "recipient_phone": "0712345678",
-                                     "pay_from_other": "y", "payer_phone": "0722000111"})
+                                     "payer_phone": "0722000111"})
     order = Order.query.one()
     assert order.recipient_phone == "254712345678"
     assert order.payer_phone == "254722000111"
@@ -45,7 +45,7 @@ def test_checkout_pay_from_other_number(client, fake_mpesa):
 
 def test_checkout_rejects_non_safaricom(client, fake_mpesa):
     pid = plan_id("1GB for 24 hours")
-    r = client.post(f"/buy/{pid}", data={"plan_id": pid, "recipient_phone": "0733123456"})
+    r = client.post(f"/buy/{pid}", data={"plan_id": pid, "recipient_phone": "0733123456", "payer_phone": "0712345678"})
     assert r.status_code == 200
     assert b"only sells to Safaricom" in r.data
     assert Order.query.count() == 0
@@ -56,7 +56,7 @@ def test_stk_failure_keeps_order_and_reports(client, fake_mpesa):
     from app.services.mpesa import MpesaError
     fake_mpesa.push_error = MpesaError("boom")
     pid = plan_id("1GB for 24 hours")
-    r = client.post(f"/buy/{pid}", data={"plan_id": pid, "recipient_phone": "0712345678"}, follow_redirects=True)
+    r = client.post(f"/buy/{pid}", data={"plan_id": pid, "recipient_phone": "0712345678", "payer_phone": "0712345678"}, follow_redirects=True)
     order = Order.query.one()
     assert order.payment_status == Order.PAY_PENDING
     assert order.payments.one().status == Payment.STATUS_ERROR
@@ -65,7 +65,7 @@ def test_stk_failure_keeps_order_and_reports(client, fake_mpesa):
 
 def _place(client):
     pid = plan_id("1GB for 24 hours")
-    client.post(f"/buy/{pid}", data={"plan_id": pid, "recipient_phone": "0712345678"})
+    client.post(f"/buy/{pid}", data={"plan_id": pid, "recipient_phone": "0712345678", "payer_phone": "0712345678"})
     return Order.query.order_by(Order.id.desc()).first()
 
 
@@ -143,9 +143,9 @@ def test_simulator_works_in_development_only(app, client):
 
 def test_payments_disabled_without_credentials(app, client, fake_mpesa):
     app.config["MPESA_CONSUMER_KEY"] = ""
-    r = client.get("/")
+    r = client.get("/plans")
     assert b"not switched on yet" in r.data
     pid = plan_id("1GB for 24 hours")
-    client.post(f"/buy/{pid}", data={"plan_id": pid, "recipient_phone": "0712345678"})
+    client.post(f"/buy/{pid}", data={"plan_id": pid, "recipient_phone": "0712345678", "payer_phone": "0712345678"})
     assert Order.query.one().payment_status == Order.PAY_PENDING
     assert fake_mpesa.pushes == []

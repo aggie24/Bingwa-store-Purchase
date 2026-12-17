@@ -1,6 +1,16 @@
-# Bingwa Store: Safaricom data bundle shop
+# Bingwa Store: Safaricom data, minutes and SMS shop
 
-A Flask web shop where customers buy Safaricom data bundles and pay with M-PESA (Daraja STK Push).
+A Flask web shop where customers buy Safaricom data bundles, minutes and SMS plans and pay with M-PESA (Daraja STK Push).
+
+## How a visit works
+
+1. `/` plays a 5-second "Bingwa" intro (once per browser session; skippable; not shown to people who
+   turn on "reduce motion"), then asks: **Continue as guest**, customer **Sign in / Create account**, or **Admin sign in**.
+2. Guests and customers land on `/plans`, split into **Data bundles**, **Minutes** and **SMS**, each grouped
+   by validity (hourly, daily, weekly, monthly).
+3. Choosing a plan opens checkout with two numbers: the number that **receives** the plan and the
+   M-PESA number that **gets the payment prompt and pays**. A "Pay from the same number" shortcut fills both.
+4. Admins sign in at `/admin/login` and land on the dashboard: Orders, Plans, Transactions, Customers, Activity log.
 Guests can buy without an account. Administrators manage plans, orders, delivery and payments.
 
 **Status:** first working milestone. Payment code is written and tested against a fake Daraja API,
@@ -9,8 +19,8 @@ but it has **not yet been run against Safaricom's sandbox or production**: that 
 ## Features
 
 **Customers**
-- Browse bundles grouped as hourly, daily, weekly and monthly, with prices and validity
-- Guest checkout: enter a Safaricom number, optionally pay from a different M-PESA number
+- Browse data bundles, minutes and SMS plans with prices and validity
+- Guest checkout: number to receive the plan + M-PESA number to pay (can be different)
 - Only numbers in Safaricom ranges are accepted (`app/services/phone.py`)
 - M-PESA STK Push prompt; the order page updates itself when payment is confirmed
 - Unique order reference (e.g. `BW7KQ2M9XA`) plus a private tracking link
@@ -19,7 +29,7 @@ but it has **not yet been run against Safaricom's sandbox or production**: that 
 
 **Administrators** (`/admin`)
 - Dashboard: paid sales today / 7 days / 30 days / all time, 14-day chart, best sellers, delivery queue
-- Plans: add, edit, hide/show, delete (plans with orders are hidden rather than deleted, to keep history)
+- Plans: add, edit, hide/show, delete; each plan has a type (data, minutes or SMS) (plans with orders are hidden rather than deleted, to keep history)
 - Orders: filter by payment/delivery status, search by reference or phone, record delivery
 - Transactions: every STK attempt, receipt numbers, result codes, "Check with M-PESA" re-verification
 - Customers list and an activity log of admin actions
@@ -92,7 +102,7 @@ Set `DATABASE_URL` in `.env`, then:
 
 ```bash
 export FLASK_APP=wsgi.py
-flask init-db
+flask init-db             # creates tables and upgrades older databases; safe to repeat
 flask seed-plans           # SAMPLE plans and prices: change them in the admin panel
 flask create-admin --email you@yourdomain.co.ke
 flask run

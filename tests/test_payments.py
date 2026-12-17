@@ -9,7 +9,7 @@ CB = "/payments/mpesa/callback/cb-secret"
 
 def _place(client):
     pid = plan_id("1GB for 24 hours")
-    client.post(f"/buy/{pid}", data={"plan_id": pid, "recipient_phone": "0712345678"})
+    client.post(f"/buy/{pid}", data={"plan_id": pid, "recipient_phone": "0712345678", "payer_phone": "0712345678"})
     order = Order.query.order_by(Order.id.desc()).first()
     return order, order.latest_payment
 

@@ -22,10 +22,12 @@ class SafaricomPhone:
 
 class CheckoutForm(FlaskForm):
     plan_id = HiddenField(validators=[DataRequired()])
-    recipient_phone = StringField("Phone number to receive the bundle",
-                                  validators=[DataRequired(message="Enter the phone number."), SafaricomPhone()])
-    pay_from_other = BooleanField("Pay from a different M-PESA number")
-    payer_phone = StringField("M-PESA number to pay from", validators=[Optional(), SafaricomPhone()])
+    recipient_phone = StringField("Number to receive the plan",
+                                  validators=[DataRequired(message="Enter the number that should get the plan."),
+                                              SafaricomPhone()])
+    payer_phone = StringField("M-PESA number to pay from",
+                              validators=[DataRequired(message="Enter the M-PESA number that will pay."),
+                                          SafaricomPhone()])
 
 
 class TrackOrderForm(FlaskForm):
@@ -63,9 +65,10 @@ def whole_shillings(form, field):
 
 class PlanForm(FlaskForm):
     name = StringField("Plan name", validators=[DataRequired(), Length(max=120)])
-    category = SelectField("Category", choices=Plan.CATEGORIES, validators=[DataRequired()])
-    data_mb = IntegerField("Data (MB)", validators=[DataRequired(), NumberRange(min=1, max=10_000_000)],
-                           description="1GB = 1024MB")
+    plan_type = SelectField("Type", choices=Plan.TYPES, validators=[DataRequired()])
+    category = SelectField("Validity group", choices=Plan.CATEGORIES, validators=[DataRequired()])
+    quantity = IntegerField("Amount", validators=[DataRequired(), NumberRange(min=1, max=10_000_000)],
+                            description="Data: megabytes (1GB = 1024). Minutes: number of minutes. SMS: number of messages.")
     validity_hours = IntegerField("Validity (hours)", validators=[DataRequired(), NumberRange(min=1, max=24 * 366)],
                                   description="24 = 1 day, 168 = 7 days, 720 = 30 days")
     price = DecimalField("Price (KES)", places=0,

@@ -49,17 +49,26 @@ class User(UserMixin, db.Model):
 class Plan(db.Model):
     __tablename__ = "plans"
 
+    TYPES = [
+        ("data", "Data bundles"),
+        ("minutes", "Minutes"),
+        ("sms", "SMS"),
+    ]
+    # Validity groups shown inside each type
     CATEGORIES = [
-        ("hourly", "Hourly offers"),
-        ("daily", "Daily offers"),
-        ("weekly", "Weekly offers"),
-        ("monthly", "Monthly offers"),
+        ("hourly", "Hourly"),
+        ("daily", "Daily"),
+        ("weekly", "Weekly"),
+        ("monthly", "Monthly"),
     ]
 
     id = db.Column(db.Integer, primary_key=True)
     name = db.Column(db.String(120), nullable=False)
+    plan_type = db.Column(db.String(10), nullable=False, default="data", server_default="data", index=True)
     category = db.Column(db.String(20), nullable=False, default="daily", index=True)
-    data_mb = db.Column(db.Integer, nullable=False)
+    # Size of the offer: MB for data, minutes for voice, number of messages for SMS.
+    quantity = db.Column(db.Integer, nullable=True)
+    data_mb = db.Column(db.Integer, nullable=False, default=0)  # kept for older rows; equals quantity for data
     validity_hours = db.Column(db.Integer, nullable=False)
     price = db.Column(db.Numeric(10, 2), nullable=False)
     description = db.Column(db.String(255), nullable=True)
@@ -71,11 +80,19 @@ class Plan(db.Model):
     orders = db.relationship("Order", back_populates="plan", lazy="dynamic")
 
     @property
-    def data_label(self):
-        if self.data_mb >= 1024:
-            gb = self.data_mb / 1024
-            return f"{gb:g}GB" if gb == int(gb) else f"{gb:.2f}".rstrip("0").rstrip(".") + "GB"
-        return f"{self.data_mb}MB"
+    def amount_value(self):
+        return self.quantity if self.quantity is not None else (self.data_mb or 0)
+
+    @property
+    def item_label(self):
+        return item_label(self.plan_type or "data", self.amount_value)
+
+    # Older templates and code call it data_label
+    data_label = item_label
+
+    @property
+    def type_label(self):
+        return dict(self.TYPES).get(self.plan_type, "Data bundles")
 
     @property
     def validity_label(self):
@@ -94,6 +111,18 @@ class Plan(db.Model):
     @property
     def category_label(self):
         return dict(self.CATEGORIES).get(self.category, self.category.title())
+
+
+def item_label(plan_type, qty):
+    qty = int(qty or 0)
+    if plan_type == "minutes":
+        return f"{qty} min" + ("s" if qty != 1 else "")
+    if plan_type == "sms":
+        return f"{qty:,} SMS"
+    if qty >= 1024:
+        gb = qty / 1024
+        return f"{gb:g}GB" if gb == int(gb) else f"{gb:.2f}".rstrip("0").rstrip(".") + "GB"
+    return f"{qty}MB"
 
 
 class Order(db.Model):
@@ -123,7 +152,9 @@ class Order(db.Model):
 
     # Snapshot of the plan at purchase time (plans can be edited later)
     plan_name = db.Column(db.String(120), nullable=False)
-    data_mb = db.Column(db.Integer, nullable=False)
+    plan_type = db.Column(db.String(10), nullable=False, default="data", server_default="data")
+    quantity = db.Column(db.Integer, nullable=True)
+    data_mb = db.Column(db.Integer, nullable=False, default=0)
     validity_hours = db.Column(db.Integer, nullable=False)
     amount = db.Column(db.Numeric(10, 2), nullable=False)
 
@@ -159,8 +190,10 @@ class Order(db.Model):
         return secrets.token_urlsafe(32)
 
     @property
-    def data_label(self):
-        return Plan(data_mb=self.data_mb).data_label
+    def item_label(self):
+        return item_label(self.plan_type or "data", self.quantity if self.quantity is not None else self.data_mb)
+
+    data_label = item_label
 
     @property
     def validity_label(self):

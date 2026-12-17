@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% block title %}Welcome | {{ store_name }}{% endblock %}
+{% block head %}
+<script>
+  // Show the intro once per browser session, and never to people who ask for less motion.
+  (function () {
+    try {
+      var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (!reduce && !sessionStorage.getItem('bingwa-intro-seen')) document.documentElement.classList.add('show-intro');
+    } catch (e) {}
+  })();
+</script>
+{% endblock %}
+{% block body_class %}welcome-page{% endblock %}
+{% block nav %}{% endblock %}
+{% block footer %}{% endblock %}
+{% block main_class %}welcome-main{% endblock %}
+{% block content %}
+<div class="intro" id="intro" aria-hidden="true">
+  <div class="intro-inner">
+    <div class="intro-signal">
+      <span></span><span></span><span></span><span></span>
+    </div>
+    <div class="intro-word">
+      {% for ch in "Bingwa" %}<span style="--i: {{ loop.index0 }}">{{ ch }}</span>{% endfor %}
+    </div>
+    <div class="intro-tag">Data &middot; Minutes &middot; SMS</div>
+    <div class="intro-progress"><span></span></div>
+  </div>
+  <button type="button" class="intro-skip" id="intro-skip">Skip intro</button>
+</div>
+
+<section class="chooser" id="chooser">
+  <div class="chooser-card">
+    <div class="chooser-mark" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+    <h1 class="h3 mb-1">{{ store_name }}</h1>
+    <p class="text-muted mb-4">Safaricom data, minutes and SMS, paid with M-PESA.</p>
+
+    <a class="btn btn-brand btn-lg w-100 mb-2" href="{{ url_for('store.continue_as_guest') }}">Continue as guest</a>
+    <p class="small text-muted mb-4">No account needed. Track orders with your reference number.</p>
+
+    <div class="chooser-split">
+      <span>Customers</span>
+    </div>
+    <div class="d-flex gap-2 mb-4">
+      <a class="btn btn-outline-brand flex-fill" href="{{ url_for('account.login') }}">Sign in</a>
+      <a class="btn btn-outline-brand flex-fill" href="{{ url_for('account.register') }}">Create account</a>
+    </div>
+
+    <div class="chooser-split"><span>Store staff</span></div>
+    <a class="btn btn-outline-secondary w-100" href="{{ url_for('admin.login') }}">Admin sign in</a>
+  </div>
+</section>
+{% endblock %}
+{% block scripts %}
+<script>
+  (function () {
+    var root = document.documentElement, intro = document.getElementById('intro');
+    if (!root.classList.contains('show-intro')) return;
+    var done = false;
+    function finish() {
+      if (done) return; done = true;
+      try { sessionStorage.setItem('bingwa-intro-seen', '1'); } catch (e) {}
+      intro.classList.add('intro-out');
+      setTimeout(function () { root.classList.remove('show-intro'); }, 400);
+      var first = document.querySelector('#chooser .btn'); if (first) first.focus({ preventScroll: true });
+    }
+    document.getElementById('intro-skip').addEventListener('click', finish);
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') finish(); });
+    setTimeout(finish, 5000);
+  })();
+</script>
+{% endblock %}

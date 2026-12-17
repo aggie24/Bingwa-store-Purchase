@@ -2,7 +2,11 @@ from datetime import timedelta
 from functools import wraps
 
 from flask import Blueprint, abort, flash, redirect, render_template, request, url_for
-from flask_login import current_user, login_required
+from flask import session
+from flask_login import current_user, login_required, login_user
+
+from ..extensions import limiter
+from ..forms import LoginForm
 from sqlalchemy import func, or_
 
 from ..extensions import db
@@ -17,12 +21,35 @@ bp = Blueprint("admin", __name__, url_prefix="/admin")
 
 def admin_required(view):
     @wraps(view)
-    @login_required
     def wrapped(*args, **kwargs):
+        if not current_user.is_authenticated:
+            return redirect(url_for("admin.login", next=request.full_path.rstrip("?")))
         if not current_user.is_admin:
             abort(403)
         return view(*args, **kwargs)
     return wrapped
+
+
+@bp.route("/login", methods=["GET", "POST"])
+@limiter.limit("10/minute;50/hour", methods=["POST"])
+def login():
+    if current_user.is_authenticated and current_user.is_admin:
+        return redirect(url_for("admin.dashboard"))
+    form = LoginForm()
+    if form.validate_on_submit():
+        user = User.query.filter_by(email=form.email.data.strip().lower()).first()
+        if user and user.check_password(form.password.data) and user.is_active and user.is_admin:
+            session.clear()
+            login_user(user, remember=form.remember.data)
+            user.last_login_at = utcnow()
+            audit("admin.login", user.email, request.remote_addr, actor=user)
+            db.session.commit()
+            from .account import _safe_next
+            dest = _safe_next(request.args.get("next"))
+            return redirect(dest if dest and dest.startswith("/admin") else url_for("admin.dashboard"))
+        # Same message whether the account is missing, wrong password or not an admin.
+        flash("Email or password is incorrect, or this account is not an administrator.", "danger")
+    return render_template("account/login.html", form=form, admin_mode=True)
 
 
 def _revenue_since(start):
@@ -79,7 +106,7 @@ def dashboard():
 @bp.route("/plans")
 @admin_required
 def plans():
-    items = Plan.query.order_by(Plan.category, Plan.sort_order, Plan.price).all()
+    items = Plan.query.order_by(Plan.plan_type, Plan.category, Plan.sort_order, Plan.price).all()
     return render_template("admin/plans.html", plans=items, form=ConfirmForm())
 
 
@@ -91,6 +118,7 @@ def plan_new():
         plan = Plan()
         form.populate_obj(plan)
         plan.sort_order = plan.sort_order or 0
+        plan.data_mb = plan.quantity if plan.plan_type == "data" else 0
         db.session.add(plan)
         db.session.flush()
         audit("plan.create", f"plan:{plan.id}", f"{plan.name} KES {plan.price}")
@@ -106,10 +134,11 @@ def plan_edit(plan_id):
     plan = db.session.get(Plan, plan_id) or abort(404)
     form = PlanForm(obj=plan)
     if form.validate_on_submit():
-        before = f"{plan.name} KES {plan.price} {plan.data_mb}MB {plan.validity_hours}h active={plan.is_active}"
+        before = f"{plan.name} KES {plan.price} {plan.item_label} {plan.validity_hours}h active={plan.is_active}"
         form.populate_obj(plan)
         plan.sort_order = plan.sort_order or 0
-        after = f"{plan.name} KES {plan.price} {plan.data_mb}MB {plan.validity_hours}h active={plan.is_active}"
+        plan.data_mb = plan.quantity if plan.plan_type == "data" else 0
+        after = f"{plan.name} KES {plan.price} {plan.item_label} {plan.validity_hours}h active={plan.is_active}"
         audit("plan.update", f"plan:{plan.id}", f"{before} -> {after}")
         db.session.commit()
         flash(f"Saved {plan.name}.", "success")

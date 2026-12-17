@@ -5,6 +5,14 @@
       if (!window.confirm(f.getAttribute('data-confirm'))) e.preventDefault();
     });
   });
+  // Clear a field's error as soon as the person edits it
+  document.querySelectorAll('.is-invalid').forEach(function (el) {
+    el.addEventListener('input', function () {
+      el.classList.remove('is-invalid');
+      var fb = el.parentNode.querySelectorAll('.invalid-feedback');
+      fb.forEach(function (n) { n.remove(); });
+    }, { once: true });
+  });
   // Prevent double submits (double STK pushes)
   document.querySelectorAll('form[data-disable-on-submit]').forEach(function (f) {
     f.addEventListener('submit', function () {

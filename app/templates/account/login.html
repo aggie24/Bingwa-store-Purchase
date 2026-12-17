@@ -1,9 +1,10 @@
 {% extends "base.html" %}
 {% from "_macros.html" import field, check %}
-{% block title %}Sign in{% endblock %}
+{% block title %}{{ 'Admin sign in' if admin_mode else 'Sign in' }}{% endblock %}
 {% block content %}
 <div class="row justify-content-center"><div class="col-md-6 col-lg-4">
-  <h1 class="h4">Sign in</h1>
+  <h1 class="h4">{{ 'Admin sign in' if admin_mode else 'Customer sign in' }}</h1>
+  {% if admin_mode %}<p class="small text-muted">For store staff only.</p>{% endif %}
   <form method="post" novalidate>
     {{ form.hidden_tag() }}
     {{ field(form.email, autocomplete="email") }}
@@ -11,6 +12,11 @@
     {{ check(form.remember) }}
     <button class="btn btn-brand w-100" type="submit">Sign in</button>
   </form>
-  <p class="small mt-3">New here? <a href="{{ url_for('account.register') }}">Create an account</a>. You can also buy without one.</p>
+  {% if admin_mode %}
+    <p class="small mt-3"><a href="{{ url_for('store.welcome') }}">&larr; Back</a></p>
+  {% else %}
+    <p class="small mt-3">New here? <a href="{{ url_for('account.register') }}">Create an account</a>, or
+      <a href="{{ url_for('store.continue_as_guest') }}">continue as a guest</a>.</p>
+  {% endif %}
 </div></div>
 {% endblock %}

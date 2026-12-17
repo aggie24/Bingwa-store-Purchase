@@ -33,7 +33,7 @@ def _claim_session_orders(user):
 @limiter.limit("5/minute;30/hour", methods=["POST"])
 def register():
     if current_user.is_authenticated:
-        return redirect(url_for("account.orders"))
+        return redirect(url_for("store.index"))
     form = RegisterForm()
     if form.validate_on_submit():
         email = form.email.data.strip().lower()
@@ -48,8 +48,8 @@ def register():
             _claim_session_orders(user)
             db.session.commit()
             login_user(user)
-            flash("Your account is ready.", "success")
-            return redirect(url_for("account.orders"))
+            flash("Your account is ready. Pick a plan to get started.", "success")
+            return redirect(url_for("store.index"))
     return render_template("account/register.html", form=form)
 
 
@@ -57,7 +57,7 @@ def register():
 @limiter.limit("10/minute;50/hour", methods=["POST"])
 def login():
     if current_user.is_authenticated:
-        return redirect(url_for("admin.dashboard" if current_user.is_admin else "account.orders"))
+        return redirect(url_for("admin.dashboard" if current_user.is_admin else "store.index"))
     form = LoginForm()
     if form.validate_on_submit():
         user = User.query.filter_by(email=form.email.data.strip().lower()).first()
@@ -69,9 +69,9 @@ def login():
                 audit("admin.login", user.email, request.remote_addr, actor=user)
             db.session.commit()
             dest = _safe_next(request.args.get("next"))
-            return redirect(dest or url_for("admin.dashboard" if user.is_admin else "account.orders"))
+            return redirect(dest or url_for("admin.dashboard" if user.is_admin else "store.index"))
         flash("Email or password is incorrect.", "danger")
-    return render_template("account/login.html", form=form)
+    return render_template("account/login.html", form=form, admin_mode=False)
 
 
 @bp.route("/logout", methods=["POST"])

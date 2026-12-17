@@ -14,13 +14,14 @@
 {% else %}
 <div class="table-responsive border rounded bg-white">
 <table class="table align-middle mb-0">
-  <thead><tr><th>Name</th><th>Category</th><th>Data</th><th>Validity</th><th class="text-end">Price</th><th>Status</th><th class="text-end">Actions</th></tr></thead>
+  <thead><tr><th>Name</th><th>Type</th><th>Validity group</th><th>Amount</th><th>Validity</th><th class="text-end">Price</th><th>Status</th><th class="text-end">Actions</th></tr></thead>
   <tbody>
   {% for p in plans %}
   <tr class="{% if not p.is_active %}text-muted{% endif %}">
     <td>{{ p.name }}</td>
+    <td>{{ p.type_label }}</td>
     <td>{{ p.category_label }}</td>
-    <td>{{ p.data_label }}</td>
+    <td>{{ p.item_label }}</td>
     <td>{{ p.validity_label }}</td>
     <td class="text-end">{{ p.price|kes }}</td>
     <td>{% if p.is_active %}<span class="badge text-bg-success">Visible</span>{% else %}<span class="badge text-bg-secondary">Hidden</span>{% endif %}</td>

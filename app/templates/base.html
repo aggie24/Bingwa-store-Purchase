@@ -6,19 +6,21 @@
   <title>{% block title %}{{ store_name }}{% endblock %}</title>
   <link href="{{ url_for('static', filename='vendor/bootstrap/bootstrap.min.css') }}" rel="stylesheet">
   <link href="{{ url_for('static', filename='css/app.css') }}" rel="stylesheet">
+  {% block head %}{% endblock %}
 </head>
 <body class="{% block body_class %}{% endblock %}">
 <a class="visually-hidden-focusable" href="#main">Skip to content</a>
+{% block nav %}
 <nav class="navbar navbar-expand-md border-bottom bg-white">
   <div class="container">
-    <a class="navbar-brand fw-semibold" href="{{ url_for('store.index') }}">{{ store_name }}</a>
+    <a class="navbar-brand fw-semibold" href="{{ url_for('admin.dashboard') if current_user.is_authenticated and current_user.is_admin else url_for('store.index') }}">{{ store_name }}</a>
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#nav"
             aria-controls="nav" aria-expanded="false" aria-label="Open menu">
       <span class="navbar-toggler-icon"></span>
     </button>
     <div class="collapse navbar-collapse" id="nav">
       <ul class="navbar-nav me-auto">
-        <li class="nav-item"><a class="nav-link" href="{{ url_for('store.index') }}">Bundles</a></li>
+        <li class="nav-item"><a class="nav-link" href="{{ url_for('store.index') }}">Plans</a></li>
         <li class="nav-item"><a class="nav-link" href="{{ url_for('store.track') }}">Track order</a></li>
         <li class="nav-item"><a class="nav-link" href="{{ url_for('store.help_page') }}">Help</a></li>
         {% if current_user.is_authenticated and current_user.is_admin %}
@@ -42,6 +44,7 @@
     </div>
   </div>
 </nav>
+{% endblock %}
 {% if app_env != 'production' %}
 <div class="env-banner text-center small py-1">Test environment: no real payments or deliveries happen here.</div>
 {% endif %}
@@ -56,12 +59,14 @@
   {% endwith %}
   {% block content %}{% endblock %}
 </main>
+{% block footer %}
 <footer class="border-top py-4 mt-5 small text-muted">
   <div class="container d-flex flex-column flex-md-row justify-content-between gap-2">
-    <span>{{ store_name }}. Data bundles for Safaricom lines, paid with M-PESA.</span>
+    <span>{{ store_name }}. Data, minutes and SMS for Safaricom lines, paid with M-PESA.</span>
     <span>Not affiliated with Safaricom PLC.</span>
   </div>
 </footer>
+{% endblock %}
 <script src="{{ url_for('static', filename='vendor/bootstrap/bootstrap.bundle.min.js') }}"></script>
 <script src="{{ url_for('static', filename='js/app.js') }}"></script>
 {% block scripts %}{% endblock %}
